@@ -4,7 +4,7 @@
 const SB='https://lxmbtbdotdeqgpmyxcoe.supabase.co';
 const KEY='sb_publishable_9nzNgWFYvZbX2RykHx5nwQ_ZcGSjpKt';
 const PK=()=>'zaino_online_'+PL.cur;
-const SITE='https://fandelfanta.github.io/zaino-in-spalla/';
+const SITE='https://mlp-projects.github.io/zaino-in-spalla/';
 let ME=null;
 function loadMe(){ME=null;try{ME=JSON.parse(localStorage.getItem(PK())||'null')}catch(e){}}
 loadMe();
