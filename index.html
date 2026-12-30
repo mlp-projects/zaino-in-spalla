@@ -546,8 +546,8 @@ function loadSave(){SAVE={name:'',avatar:'',pts:0,best:{},stamps:{},mute:false};
  if(!SAVE.ptsM)SAVE.ptsM={geo:SAVE.pts||0,st:0,en:0,ma:0};}
 loadSave();
 function save(){try{localStorage.setItem('zaino_save_'+PL.cur,JSON.stringify(SAVE))}catch(e){}
- const me=PL.list.find(p=>p.pid===PL.cur);if(me){me.nick=SAVE.name;me.avatar=SAVE.avatar;me.pts=SAVE.pts;savePL()}}
-function switchPlayer(pid){PL.cur=pid;savePL();loadSave();if(window.SFIDE)SFIDE.reload()}
+ const me=PL.list.find(p=>p.pid===PL.cur);if(me){me.nick=SAVE.name;me.avatar=SAVE.avatar;me.pts=SAVE.pts;savePL()}if(window.SYNC)SYNC.tocca()}
+function switchPlayer(pid){PL.cur=pid;savePL();loadSave();if(window.SFIDE)SFIDE.reload();if(window.SYNC)SYNC.cambio()}
 const gx=(f,m)=>SAVE.g==='m'?m:f;
 const RANKS=[[0,'🌱',['Esploratrice in erba','Esploratore in erba']],[150,'🎒',['Giovane viaggiatrice','Giovane viaggiatore']],[500,'🧭',['Navigatrice','Navigatore']],[1200,'🗺️',['Cartografa','Cartografo']],[2500,'🏆',['Grande esploratrice','Grande esploratore']],[5000,'👑',['Regina della geografia','Re della geografia']]];
 const RANKS_ST=[[0,'🦴',['Cercatrice di fossili','Cercatore di fossili']],[150,'🏺',['Piccola archeologa','Piccolo archeologo']],[500,'📜',['Scriba','Scriba']],[1200,'🏛️',['Storica','Storico']],[2500,'🦉',['Saggia di Atene','Saggio di Atene']],[5000,'👑',['Regina della storia','Re della storia']]];
@@ -1476,13 +1476,16 @@ function players(){
   <div class="topnav"><button class="iconbtn" id="back">←</button><h2>👥 Chi gioca?</h2></div>
   <div class="card"><div class="sf-list" style="display:flex;flex-direction:column;gap:10px">${L.map(p=>`<div style="display:flex;gap:8px">
    <button class="sf-squad" style="flex:1;${p.pid===PL.cur?'background:#fff1d6;outline:3px solid #ffcf3a':''}" data-p="${p.pid}"><span style="font-size:34px">${esc(p.avatar||'🎒')}</span><span>${esc(p.nick||'Giocatore senza nome')}<small>${p.pts||0} punti${p.pid===PL.cur?' · sta giocando ora':''}</small></span><span class="go">${p.pid===PL.cur?'✅':'›'}</span></button>
-   <button class="iconbtn" data-e="${p.pid}" title="Modifica">✏️</button></div>`).join('')}</div>
-  <div class="row" style="margin-top:14px"><button class="btn green" id="add">➕ Nuovo giocatore</button></div></div>
+   <button class="iconbtn" data-s="${p.pid}" title="Su più dispositivi" aria-label="Su più dispositivi" style="${SYNC.legato(p.pid)?'outline:3px solid #2fc46a':''}">📱</button>
+   <button class="iconbtn" data-e="${p.pid}" title="Modifica" aria-label="Modifica">✏️</button></div>`).join('')}</div>
+  <div class="row" style="margin-top:14px"><button class="btn green" id="add">➕ Nuovo giocatore</button><button class="btn white" id="cod">📱 Ho il codice di un giocatore</button></div></div>
   <p class="sf-note" style="text-align:center;color:#fff">Ogni giocatore ha i suoi punti, timbri, record e squadre.</p></div></div>`;
  app.querySelector('#back').onclick=()=>go(home);
  app.querySelectorAll('[data-p]').forEach(b=>b.onclick=()=>{SFX.ok();switchPlayer(b.dataset.p);go(home)});
  app.querySelectorAll('[data-e]').forEach(b=>b.onclick=()=>{SFX.tap();go(playerForm,b.dataset.e)});
  app.querySelector('#add').onclick=()=>{SFX.tap();go(playerForm,null)};
+ app.querySelector('#cod').onclick=()=>{SFX.tap();go(SYNC.conCodice)};
+ app.querySelectorAll('[data-s]').forEach(b=>b.onclick=()=>{SFX.tap();go(SYNC.schermo,b.dataset.s)});
 }
 function playerForm(pid,first){
  const isNew=!pid;const cur=PL.cur;
@@ -1494,7 +1497,7 @@ function playerForm(pid,first){
   <div class="card"><h3>Come ti chiami?</h3><input class="sf-input" id="nick" maxlength="16" placeholder="Nome o soprannome" value="${esc(data.name||'')}" autocomplete="off"></div>
   <div class="card"><h3>Scegli il tuo animale</h3><div class="sf-avgrid">${AVS.map(a=>`<button data-a="${a}" class="${a===av?'on':''}">${a}</button>`).join('')}</div></div>
   <div class="card"><h3>Sei…</h3><div class="sf-gender"><button data-g="f" class="${g==='f'?'on':''}">👧 un'esploratrice</button><button data-g="m" class="${g==='m'?'on':''}">👦 un esploratore</button></div></div>
-  <div class="row"><button class="btn green" id="ok">${isNew||first?'🚀 Inizia a giocare':'💾 Salva'}</button></div>
+  <div class="row"><button class="btn green" id="ok">${isNew||first?'🚀 Inizia a giocare':'💾 Salva'}</button>${first?'<button class="btn white" id="cod">📱 Ho già un codice</button>':''}</div>
   ${!isNew&&PL.list.length>1?'<div class="row" style="margin-top:22px"><button class="btn white small" id="del">🗑️ Elimina questo giocatore</button></div>':''}</div></div>`;
  app.querySelector('#back').onclick=()=>go(first?home:players);
  app.querySelectorAll('.sf-avgrid button').forEach(x=>x.onclick=()=>{SFX.tap();av=x.dataset.a;app.querySelectorAll('.sf-avgrid button').forEach(y=>y.classList.toggle('on',y===x))});
@@ -1502,8 +1505,9 @@ function playerForm(pid,first){
  app.querySelector('#ok').onclick=()=>{const n=app.querySelector('#nick').value.trim().slice(0,16);if(n.length<2){app.querySelector('#nick').focus();return}
   if(isNew){const np=newPid();PL.list.push({pid:np});switchPlayer(np)}else if(pid!==PL.cur)switchPlayer(pid);
   SAVE.name=n;SAVE.avatar=av;SAVE.g=g;save();SFX.ok();go(home)};
+ const co=app.querySelector('#cod');if(co)co.onclick=()=>{SFX.tap();go(SYNC.conCodice)};
  const d=app.querySelector('#del');if(d)d.onclick=()=>{const p=PL.list.find(x=>x.pid===pid);if(!confirm(`Eliminare ${p.nick||'questo giocatore'} da questo tablet? Punti e timbri spariranno.`))return;
-  PL.list=PL.list.filter(x=>x.pid!==pid);try{localStorage.removeItem('zaino_save_'+pid);localStorage.removeItem('zaino_online_'+pid)}catch(e){}
+  PL.list=PL.list.filter(x=>x.pid!==pid);try{localStorage.removeItem('zaino_save_'+pid);localStorage.removeItem('zaino_online_'+pid);localStorage.removeItem('zaino_sync_'+pid)}catch(e){}
   if(PL.cur===pid)switchPlayer(PL.list[0].pid);else savePL();go(players)};
 }
 /* =========================================================
@@ -2638,5 +2642,6 @@ if('serviceWorker' in navigator&&location.protocol.startsWith('http'))navigator.
 document.addEventListener('DOMContentLoaded',()=>{if(!SAVE.name&&!SAVE.pts&&!new URLSearchParams(location.search).get('squadra'))playerForm(PL.cur,true);else home()});
 </script>
 <script src="sfide.js"></script>
+<script src="sync.js"></script>
 </body>
 </html>

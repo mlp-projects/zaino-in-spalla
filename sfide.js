@@ -300,7 +300,7 @@ async function finishDuel(G,b){
 
 function xp(G){if(!ME||!G.score)return;rpc('add_xp',auth({p_points:Math.round(G.score),p_mode:G.cfg.w+'/'+G.cfg.mode})).catch(()=>{})}
 
-window.SFIDE={
+window.SFIDE={rpc,
  home:hub,finish,xp,reload:loadMe,themes:THEMES,
  homeCard(){if(ME)setTimeout(()=>rpc('my_duels',auth()).then(du=>{const n=du.filter(d=>d.stato==='tocca').length,el=document.getElementById('sfcard');if(n&&el)el.innerHTML=`<b style="background:#fff;color:#e0435a;border-radius:99px;padding:2px 10px">⚔️ ${n} ${n==1?'duello ti aspetta':'duelli ti aspettano'}!</b>`}).catch(()=>{}),50);
   return `<button class="world sfide" onclick="SFX.tap();go(duelHub)"><span class="wico">⚔️</span><span class="tx"><b>Sfide</b><small id="sfcard">Sfida gli amici, anche senza internet</small></span></button>`}
